@@ -1,0 +1,95 @@
+generator client {
+  provider     = "prisma-client"
+  output       = "../generated/prisma"
+  moduleFormat = "cjs"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum UserRole {
+  USER
+  ADMIN
+}
+
+enum ProjectStatus {
+  PENDING
+  GENERATING
+  COMPLETED
+  FAILED
+}
+
+enum GenerationStepStatus {
+  RUNNING
+  COMPLETED
+  FAILED
+}
+
+model User {
+  id        String   @id @default(cuid())
+  email     String   @unique
+  password  String
+  name      String
+  role      UserRole @default(USER)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  projects      Project[]
+  refreshTokens RefreshToken[]
+
+  @@map("users")
+}
+
+model RefreshToken {
+  id        String   @id @default(cuid())
+  token     String   @unique
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+
+  @@map("refresh_tokens")
+}
+
+model Project {
+  id           String        @id @default(cuid())
+  name         String
+  description  String
+  status       ProjectStatus @default(PENDING)
+  technologies Json
+  repoUrl      String?
+  userId       String
+  user         User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+
+  features       Feature[]
+  generationLogs GenerationLog[]
+
+  @@map("projects")
+}
+
+model Feature {
+  id          String  @id @default(cuid())
+  name        String
+  description String
+  order       Int
+  projectId   String
+  project     Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  @@map("features")
+}
+
+model GenerationLog {
+  id        String               @id @default(cuid())
+  projectId String
+  project   Project              @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  step      String
+  status    GenerationStepStatus
+  output    String?              @db.Text
+  error     String?              @db.Text
+  createdAt DateTime             @default(now())
+
+  @@map("generation_logs")
+}
